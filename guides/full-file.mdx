@@ -1,0 +1,60 @@
+---
+title: "Full-file flow"
+description: "Send one complete recording, get the note back."
+---
+
+Use this when you have the entire consultation recording available.
+
+## Generate a note from audio
+
+```bash
+curl -X POST https://api.recnote.ai/api/v1/notes \
+  -H "Authorization: Bearer $RECNOTE_API_KEY" \
+  -F "file=@consultation.wav" \
+  -F "language=sv"
+```
+
+The server transcribes the audio and generates the note in a single call,
+returning both:
+
+```json
+{
+  "transcript": "...",
+  "note": { "cause": "...", "subjective": "...", "...": "..." }
+}
+```
+
+## Supported audio
+
+- Formats: `wav`, `mp3`, `m4a`, `ogg`, `webm`.
+- Max body size: 500 MB. Large files are split and transcribed in parallel
+  server-side.
+
+## Transcript only
+
+If you only want the text and will generate the note later (or not at all):
+
+```bash
+curl -X POST https://api.recnote.ai/api/v1/transcriptions \
+  -H "Authorization: Bearer $RECNOTE_API_KEY" \
+  -F "file=@consultation.wav" \
+  -F "language=sv"
+```
+
+```json
+{ "transcript": "..." }
+```
+
+## Note from an existing transcript
+
+Already have the text? Skip audio entirely and POST JSON:
+
+```bash
+curl -X POST https://api.recnote.ai/api/v1/notes \
+  -H "Authorization: Bearer $RECNOTE_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "transcript": "Patienten söker för huvudvärk sedan tre dagar...",
+    "language": "sv"
+  }'
+```

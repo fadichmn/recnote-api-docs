@@ -1,0 +1,63 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "mint",
+  "name": "Recnote API",
+  "colors": {
+    "primary": "#5a8a48",
+    "light": "#bbe0a4",
+    "dark": "#3d6b2d"
+  },
+  "navigation": {
+    "groups": [
+      {
+        "group": "Get started",
+        "pages": [
+          "introduction",
+          "authentication",
+          "quickstart",
+          "postman"
+        ]
+      },
+      {
+        "group": "Guides",
+        "pages": [
+          "guides/full-file",
+          "guides/chunked",
+          "guides/templates",
+          "agent-skill"
+        ]
+      },
+      {
+        "group": "API reference",
+        "pages": [
+          "api/ping",
+          "api/transcriptions",
+          "api/notes",
+          "api/sessions"
+        ]
+      },
+      {
+        "group": "Reference",
+        "pages": [
+          "errors",
+          "security"
+        ]
+      }
+    ]
+  },
+  "logo": {
+    "light": "/logo/light.svg",
+    "dark": "/logo/dark.svg"
+  },
+  "api": {
+    "openapi": "openapi.yaml"
+  },
+  "navbar": {
+    "links": [
+      {
+        "label": "Recnote",
+        "href": "https://recnote.ai"
+      }
+    ]
+  }
+}

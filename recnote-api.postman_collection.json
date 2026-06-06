@@ -1,0 +1,130 @@
+{
+  "info": {
+    "name": "Recnote API",
+    "description": "Transcription + AI clinical-note generation. Set `baseUrl` and `apiKey` in the collection variables before running.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "https://api.recnote.ai", "type": "string" },
+    { "key": "apiKey", "value": "rec_sk_REPLACE_ME", "type": "string" },
+    { "key": "sessionId", "value": "", "type": "string" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{apiKey}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "Verify key (ping)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{baseUrl}}/api/v1/ping", "host": ["{{baseUrl}}"], "path": ["api", "v1", "ping"] }
+      }
+    },
+    {
+      "name": "Transcribe audio",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            { "key": "file", "type": "file", "src": [] },
+            { "key": "language", "value": "sv", "type": "text" }
+          ]
+        },
+        "url": { "raw": "{{baseUrl}}/api/v1/transcriptions", "host": ["{{baseUrl}}"], "path": ["api", "v1", "transcriptions"] }
+      }
+    },
+    {
+      "name": "Note from audio (one-shot)",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            { "key": "file", "type": "file", "src": [] },
+            { "key": "language", "value": "sv", "type": "text" },
+            { "key": "templateSections", "value": "", "type": "text", "disabled": true },
+            { "key": "primaryProfession", "value": "", "type": "text", "disabled": true },
+            { "key": "sideNote", "value": "", "type": "text", "disabled": true }
+          ]
+        },
+        "url": { "raw": "{{baseUrl}}/api/v1/notes", "host": ["{{baseUrl}}"], "path": ["api", "v1", "notes"] }
+      }
+    },
+    {
+      "name": "Note from transcript (JSON)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"transcript\": \"Patienten söker för huvudvärk sedan tre dagar. Pulserande, höger sida, värre vid ansträngning. Inga andra neurologiska symtom.\",\n  \"language\": \"sv\"\n}"
+        },
+        "url": { "raw": "{{baseUrl}}/api/v1/notes", "host": ["{{baseUrl}}"], "path": ["api", "v1", "notes"] }
+      }
+    },
+    {
+      "name": "Note with custom template",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"transcript\": \"...\",\n  \"language\": \"sv\",\n  \"templateSections\": \"[{\\\"sectionName\\\":\\\"Anamnes\\\",\\\"aiRules\\\":{\\\"autoFill\\\":true}},{\\\"sectionName\\\":\\\"Status\\\",\\\"aiRules\\\":{\\\"autoFill\\\":true}},{\\\"sectionName\\\":\\\"Bedömning\\\",\\\"aiRules\\\":{\\\"autoFill\\\":true}},{\\\"sectionName\\\":\\\"Åtgärd\\\",\\\"aiRules\\\":{\\\"autoFill\\\":true}}]\"\n}"
+        },
+        "url": { "raw": "{{baseUrl}}/api/v1/notes", "host": ["{{baseUrl}}"], "path": ["api", "v1", "notes"] }
+      }
+    },
+    {
+      "name": "Chunked — 1. Open session",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const json = pm.response.json();",
+              "if (json.sessionId) {",
+              "  pm.collectionVariables.set('sessionId', json.sessionId);",
+              "  console.log('sessionId set:', json.sessionId);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": { "raw": "{{baseUrl}}/api/v1/sessions", "host": ["{{baseUrl}}"], "path": ["api", "v1", "sessions"] }
+      }
+    },
+    {
+      "name": "Chunked — 2. Upload chunk",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            { "key": "file", "type": "file", "src": [] },
+            { "key": "language", "value": "sv", "type": "text" }
+          ]
+        },
+        "url": { "raw": "{{baseUrl}}/api/v1/sessions/{{sessionId}}/chunks", "host": ["{{baseUrl}}"], "path": ["api", "v1", "sessions", "{{sessionId}}", "chunks"] }
+      }
+    },
+    {
+      "name": "Chunked — 3. Generate note",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"language\": \"sv\"\n}" },
+        "url": { "raw": "{{baseUrl}}/api/v1/sessions/{{sessionId}}/notes", "host": ["{{baseUrl}}"], "path": ["api", "v1", "sessions", "{{sessionId}}", "notes"] }
+      }
+    }
+  ]
+}

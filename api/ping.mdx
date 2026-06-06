@@ -1,0 +1,18 @@
+---
+title: "Verify key"
+---
+
+`GET /api/v1/ping`
+
+Health/auth check. Returns 200 if the API key is valid.
+
+```bash
+curl https://api.recnote.ai/api/v1/ping \
+  -H "Authorization: Bearer $RECNOTE_API_KEY"
+```
+
+```json
+{ "ok": true, "service": "recnote-api", "version": "1" }
+```
+
+`401` if the key is missing or invalid.

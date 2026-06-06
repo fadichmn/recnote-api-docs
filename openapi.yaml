@@ -1,0 +1,208 @@
+openapi: 3.1.0
+info:
+  title: Recnote API
+  version: "1.0.0"
+  description: |
+    Transcription and AI clinical-note generation. Send audio (full file or
+    chunks) plus optional metadata; receive a structured note as JSON.
+servers:
+  - url: https://api.recnote.ai
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: rec_sk_*
+  schemas:
+    Note:
+      type: object
+      description: Generated clinical note. Field set varies with the template used.
+      properties:
+        cause: { type: string }
+        subjective: { type: string }
+        objective: { type: string }
+        assessment: { type: string }
+        plan: { type: string }
+        diagnoses:
+          type: array
+          items: { type: string }
+        coding_codes:
+          type: array
+          items:
+            type: object
+            properties:
+              code: { type: string }
+              system: { type: string }
+              description: { type: string }
+        sections:
+          type: array
+          items:
+            type: object
+            properties:
+              sectionName: { type: string }
+              content: { type: string }
+        combined: { type: string }
+        tasks: { type: object }
+    NoteResponse:
+      type: object
+      properties:
+        transcript: { type: string }
+        note: { $ref: "#/components/schemas/Note" }
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            status: { type: integer }
+            message: { type: string }
+paths:
+  /api/v1/ping:
+    get:
+      summary: Verify API key
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  service: { type: string }
+                  version: { type: string }
+        "401": { description: Unauthorized }
+  /api/v1/transcriptions:
+    post:
+      summary: Transcribe an audio file
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+                language: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  transcript: { type: string }
+        "400": { description: No file provided }
+        "502": { description: Upstream transcription failed }
+  /api/v1/notes:
+    post:
+      summary: Generate a clinical note
+      description: Multipart with an audio `file`, or JSON with a `transcript`.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file: { type: string, format: binary }
+                language: { type: string }
+                templateSections: { type: string }
+                template: { type: string }
+                sideNote: { type: string }
+                primaryProfession: { type: string }
+                customTemplate: { type: string }
+          application/json:
+            schema:
+              type: object
+              properties:
+                transcript: { type: string }
+                language: { type: string }
+                templateSections: { type: string }
+                template: { type: string }
+                sideNote: { type: string }
+                primaryProfession: { type: string }
+                customTemplate: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NoteResponse" }
+        "400": { description: No file or transcript }
+        "502": { description: Upstream generation failed }
+  /api/v1/sessions:
+    post:
+      summary: Open a chunked session
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sessionId: { type: string }
+  /api/v1/sessions/{sessionId}/chunks:
+    post:
+      summary: Upload an audio chunk
+      parameters:
+        - in: path
+          name: sessionId
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+                language: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  chunkTranscript: { type: string }
+        "400": { description: No chunk provided }
+        "502": { description: Upstream failure }
+  /api/v1/sessions/{sessionId}/notes:
+    post:
+      summary: Generate a note from accumulated chunks
+      parameters:
+        - in: path
+          name: sessionId
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                language: { type: string }
+                templateSections: { type: string }
+                template: { type: string }
+                sideNote: { type: string }
+                primaryProfession: { type: string }
+                customTemplate: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NoteResponse" }
+        "400": { description: No audio accumulated }
+        "502": { description: Upstream failure }
